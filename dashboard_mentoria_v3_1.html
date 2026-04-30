@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Negócios de Mentoria</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #F7F6F3; --surface: #FFFFFF; --surface2: #F0EEE9; --border: #E4E1D9;
+    --text: #1A1916; --text2: #6B6860; --text3: #9E9C97;
+    --accent: #2D5BE3; --green: #1A9E6E; --amber: #D4820A; --red: #E8304A;
+    --green-bg: #EAF7F1; --amber-bg: #FDF3E3; --red-bg: #FDEAEA;
+    --radius: 12px; --radius-sm: 8px;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; min-height: 100vh; }
+
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 32px; display: flex; align-items: center; justify-content: space-between; height: 60px; position: sticky; top: 0; z-index: 100; }
+  .logo { font-size: 15px; font-weight: 600; letter-spacing: -0.3px; }
+  .logo span { color: var(--accent); }
+  .divider-v { width: 1px; height: 20px; background: var(--border); margin: 0 16px; }
+  .last-update { font-size: 12px; color: var(--text3); font-family: 'DM Mono', monospace; }
+
+  .nav-tabs { display: flex; border-bottom: 1px solid var(--border); padding: 0 32px; background: var(--surface); }
+  .nav-tab { padding: 14px 20px; font-size: 13px; font-weight: 500; color: var(--text3); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.15s; user-select: none; }
+  .nav-tab:hover { color: var(--text2); }
+  .nav-tab.active { color: var(--text); border-bottom-color: var(--text); }
+
+  .filter-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 32px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .filter-label { font-size: 12px; color: var(--text3); font-weight: 500; margin-right: 4px; }
+  .filter-btn { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--text2); font-size: 12px; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.15s; font-weight: 500; }
+  .filter-btn:hover { background: var(--surface2); }
+  .filter-btn.active { background: var(--text); color: white; border-color: var(--text); }
+  .date-inputs { display: flex; align-items: center; gap: 6px; margin-left: 8px; }
+  .date-inputs input { padding: 5px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 12px; font-family: 'DM Mono', monospace; color: var(--text); background: var(--surface); outline: none; }
+  .date-inputs input:focus { border-color: var(--accent); }
+  .date-sep { font-size: 12px; color: var(--text3); }
+
+  .main { padding: 28px 32px; max-width: 1400px; margin: 0 auto; }
+  .section { margin-bottom: 40px; }
+  .section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .section-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .section-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text2); }
+  .section-line { flex: 1; height: 1px; background: var(--border); }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; position: relative; overflow: hidden; }
+  .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent-line, var(--border)); border-radius: var(--radius) var(--radius) 0 0; }
+  .kpi-label { font-size: 11px; color: var(--text3); font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+  .kpi-value { font-size: 26px; font-weight: 600; color: var(--text); letter-spacing: -0.5px; line-height: 1; margin-bottom: 4px; font-family: 'DM Mono', monospace; }
+  .kpi-sub { font-size: 11px; color: var(--text3); }
+
+  .chart-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .chart-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .chart-full { margin-bottom: 14px; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; }
+  .card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; gap: 12px; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .card-subtitle { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  .toggle-group { display: flex; background: var(--surface2); border-radius: 20px; padding: 3px; gap: 2px; flex-shrink: 0; }
+  .toggle-btn { padding: 4px 12px; border-radius: 16px; border: none; background: transparent; color: var(--text3); font-size: 11px; font-family: 'DM Sans', sans-serif; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+  .toggle-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .data-table th { text-align: left; padding: 8px 10px; font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); }
+  .data-table td { padding: 10px 10px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--surface2); }
+
+  .status-pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .status-green { background: var(--green-bg); color: var(--green); }
+  .status-amber { background: var(--amber-bg); color: var(--amber); }
+  .status-red { background: var(--red-bg); color: var(--red); }
+
+  .plat-badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 600; font-family: 'DM Mono', monospace; }
+  .badge-insta { background: #FCE8F0; color: #A3245E; }
+  .badge-tiktok { background: #E8F0FC; color: #1A3FA3; }
+
+  .link-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; background: var(--surface2); color: var(--text3); text-decoration: none; font-size: 11px; transition: all 0.15s; margin-left: 6px; border: 1px solid var(--border); }
+  .link-icon:hover { background: var(--accent); color: white; border-color: var(--accent); }
+
+  .section-panel { display: none; }
+  .section-panel.active { display: block; }
+
+  canvas { display: block; }
+
+  @media (max-width: 768px) {
+    .header, .filter-bar, .main, .nav-tabs { padding-left: 16px; padding-right: 16px; }
+    .chart-grid-2, .chart-grid-3 { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="display:flex;align-items:center">
+    <div class="logo">Mentoria<span>Dash</span></div>
+    <div class="divider-v"></div>
+    <div class="last-update" id="update-label">dados: mock · atualizado agora</div>
+  </div>
+</div>
+
+<div class="nav-tabs">
+  <div class="nav-tab active" onclick="switchTab('conteudo')">Conteúdo</div>
+  <div class="nav-tab" onclick="switchTab('vendas')">Vendas</div>
+  <div class="nav-tab" onclick="switchTab('trafego')">Tráfego Pago</div>
+</div>
+
+<div class="filter-bar">
+  <span class="filter-label">Período:</span>
+  <button class="filter-btn" onclick="setFilter(7,this)">7 dias</button>
+  <button class="filter-btn active" onclick="setFilter(30,this)">30 dias</button>
+  <button class="filter-btn" onclick="setFilter(90,this)">Trimestre</button>
+  <button class="filter-btn" onclick="setFilter(365,this)">Este ano</button>
+  <div class="date-inputs">
+    <input type="date" id="date-start" value="2026-04-01" onchange="onDateChange()">
+    <span class="date-sep">→</span>
+    <input type="date" id="date-end" value="2026-04-27" onchange="onDateChange()">
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ===== CONTEÚDO ===== -->
+  <div class="section-panel active" id="panel-conteudo">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-dot" style="background:#2D5BE3"></div>
+        <div class="section-title">Conteúdo Orgânico — Instagram + TikTok</div>
+        <div class="section-line"></div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card" style="--accent-line:#2D5BE3"><div class="kpi-label">Total de leads</div><div class="kpi-value">371</div><div class="kpi-sub">todos os canais</div></div>
+        <div class="kpi-card" style="--accent-line:#2D5BE3"><div class="kpi-label">Alcance total</div><div class="kpi-value">68k</div><div class="kpi-sub">Insta + TikTok</div></div>
+        <div class="kpi-card" style="--accent-line:#1A9E6E"><div class="kpi-label">Taxa de conversão</div><div class="kpi-value">0,55%</div><div class="kpi-sub">leads / alcance</div></div>
+        <div class="kpi-card" style="--accent-line:#2D5BE3"><div class="kpi-label">Posts publicados</div><div class="kpi-value">31</div><div class="kpi-sub">feed + reels + stories</div></div>
+        <div class="kpi-card" style="--accent-line:#D4820A"><div class="kpi-label">Posts por lead</div><div class="kpi-value">11,9</div><div class="kpi-sub">eficiência do conteúdo</div></div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Leads por semana</div>
+              <div class="card-subtitle" id="leads-semana-sub">Instagram + TikTok empilhados</div>
+            </div>
+          </div>
+          <canvas id="c-leads-semana" height="160"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Leads por canal</div><div class="card-subtitle">composição por origem</div></div></div>
+          <canvas id="c-leads-canal" height="160"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Alcance por plataforma</div><div class="card-subtitle">distribuição no período</div></div></div>
+          <canvas id="c-alcance" height="160"></canvas>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;gap:0">
+
+          <div style="margin-bottom:16px">
+            <div class="card-header" style="margin-bottom:10px">
+              <div><div class="card-title">Top 3 — Instagram</div><div class="card-subtitle">alcance + cliques na bio</div></div>
+              <span class="plat-badge badge-insta">INSTA</span>
+            </div>
+            <table class="data-table">
+              <thead><tr><th>Conteúdo</th><th>Alcance</th><th>Cliques bio</th><th></th></tr></thead>
+              <tbody>
+                <tr>
+                  <td>Como dobrei meu faturamento em 90 dias</td>
+                  <td>18,4k</td><td>312</td>
+                  <td><a href="https://instagram.com/p/exemplo1" target="_blank" class="link-icon" title="Ver post">↗</a></td>
+                </tr>
+                <tr>
+                  <td>3 erros que travam seu high ticket</td>
+                  <td>11,2k</td><td>198</td>
+                  <td><a href="https://instagram.com/p/exemplo2" target="_blank" class="link-icon" title="Ver post">↗</a></td>
+                </tr>
+                <tr>
+                  <td>Story de oferta — MMP</td>
+                  <td>4,8k</td><td>144</td>
+                  <td><a href="https://instagram.com/p/exemplo3" target="_blank" class="link-icon" title="Ver post">↗</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div style="border-top:1px solid var(--border);padding-top:16px">
+            <div class="card-header" style="margin-bottom:10px">
+              <div><div class="card-title">Top 3 — TikTok</div><div class="card-subtitle">alcance + visualizações</div></div>
+              <span class="plat-badge badge-tiktok">TIKTOK</span>
+            </div>
+            <table class="data-table">
+              <thead><tr><th>Conteúdo</th><th>Alcance</th><th>Visualizações</th><th></th></tr></thead>
+              <tbody>
+                <tr>
+                  <td>O que ninguém te conta sobre mentoria</td>
+                  <td>22,1k</td><td>31,4k</td>
+                  <td><a href="https://tiktok.com/@exemplo/video/1" target="_blank" class="link-icon" title="Ver vídeo">↗</a></td>
+                </tr>
+                <tr>
+                  <td>Rotina de expert que fatura R$30k/mês</td>
+                  <td>14,6k</td><td>19,8k</td>
+                  <td><a href="https://tiktok.com/@exemplo/video/2" target="_blank" class="link-icon" title="Ver vídeo">↗</a></td>
+                </tr>
+                <tr>
+                  <td>Por que seu preço está errado</td>
+                  <td>9,3k</td><td>12,1k</td>
+                  <td><a href="https://tiktok.com/@exemplo/video/3" target="_blank" class="link-icon" title="Ver vídeo">↗</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VENDAS ===== -->
+  <div class="section-panel" id="panel-vendas">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-dot" style="background:#1A9E6E"></div>
+        <div class="section-title">Vendas — Funil e Faturamento</div>
+        <div class="section-line"></div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card" style="--accent-line:#2D5BE3"><div class="kpi-label">Leads captados</div><div class="kpi-value">371</div><div class="kpi-sub">no período</div></div>
+        <div class="kpi-card" style="--accent-line:#2D5BE3"><div class="kpi-label">Calls agendadas</div><div class="kpi-value">84</div><div class="kpi-sub">22,6% dos leads</div></div>
+        <div class="kpi-card" style="--accent-line:#E8304A"><div class="kpi-label">No-show rate</div><div class="kpi-value">18%</div><div class="kpi-sub">15 não compareceram</div></div>
+        <div class="kpi-card" style="--accent-line:#1A9E6E"><div class="kpi-label">Conv. lead→venda</div><div class="kpi-value">5,4%</div><div class="kpi-sub">20 vendas</div></div>
+        <div class="kpi-card" style="--accent-line:#1A9E6E"><div class="kpi-label">Faturamento</div><div class="kpi-value">R$51k</div><div class="kpi-sub">mês atual</div></div>
+        <div class="kpi-card" style="--accent-line:#D4820A"><div class="kpi-label">Ticket médio</div><div class="kpi-value">R$2.550</div><div class="kpi-sub">por venda</div></div>
+      </div>
+
+      <!-- Mês a mês: barras splitadas por produto + linha de receita -->
+      <div class="chart-full">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="mes-mes-title">Faturamento mês a mês por produto</div>
+              <div class="card-subtitle" id="mes-mes-sub">barras empilhadas por produto + linha de receita reconhecida</div>
+            </div>
+          </div>
+          <canvas id="c-mes-mes" height="130"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="ytd-title">YTD vs ano anterior</div>
+              <div class="card-subtitle" id="ytd-sub">acumulado por mês</div>
+            </div>
+            <div class="toggle-group">
+              <button class="toggle-btn active" id="ytd-fat" onclick="switchYTD('fat')">Faturamento</button>
+              <button class="toggle-btn" id="ytd-rec" onclick="switchYTD('rec')">Receita</button>
+            </div>
+          </div>
+          <canvas id="c-ytd" height="150"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="dtd-title">Mês atual vs anterior</div>
+              <div class="card-subtitle">comparativo direto</div>
+            </div>
+            <div class="toggle-group">
+              <button class="toggle-btn active" id="dtd-fat" onclick="switchDTD('fat')">Faturamento</button>
+              <button class="toggle-btn" id="dtd-rec" onclick="switchDTD('rec')">Receita</button>
+            </div>
+          </div>
+          <canvas id="c-dtd" height="150"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-grid-3">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Split por produto</div><div class="card-subtitle">vendas fechadas</div></div></div>
+          <canvas id="c-produto" height="180"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Calls agendadas por canal</div><div class="card-subtitle">origem do agendamento</div></div></div>
+          <canvas id="c-canal-call" height="180"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Vendas fechadas por canal</div><div class="card-subtitle">origem da conversão</div></div></div>
+          <canvas id="c-canal-venda" height="180"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TRÁFEGO ===== -->
+  <div class="section-panel" id="panel-trafego">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-dot" style="background:#E8304A"></div>
+        <div class="section-title">Tráfego Pago — Meta Ads</div>
+        <div class="section-line"></div>
+        <span id="trafego-status" style="display:none;font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;white-space:nowrap"></span>
+        <button onclick="loadMetaData()" style="font-size:11px;padding:4px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;cursor:pointer;color:var(--text2);font-family:'DM Sans',sans-serif;white-space:nowrap">↻ Atualizar dados reais</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card" style="--accent-line:#E8304A"><div class="kpi-label">Investimento</div><div class="kpi-value" id="kpi-invest">R$4,2k</div><div class="kpi-sub">no período</div></div>
+        <div class="kpi-card" style="--accent-line:#D4820A"><div class="kpi-label">CPL</div><div class="kpi-value" id="kpi-cpl">R$18</div><div class="kpi-sub">custo por lead</div></div>
+        <div class="kpi-card" style="--accent-line:#1A9E6E"><div class="kpi-label">ROAS</div><div class="kpi-value" id="kpi-roas">3,8x</div><div class="kpi-sub">retorno sobre invest.</div></div>
+        <div class="kpi-card" style="--accent-line:#2D5BE3"><div class="kpi-label">Leads pagos</div><div class="kpi-value" id="kpi-leads-pagos">233</div><div class="kpi-sub">gerados via anúncio</div></div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title" id="invest-title">Investimento vs leads gerados</div><div class="card-subtitle" id="invest-sub">por semana</div></div></div>
+          <canvas id="c-invest-leads" height="160"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">CPL ao longo do tempo</div><div class="card-subtitle" id="cpl-sub">evolução semanal</div></div></div>
+          <canvas id="c-cpl" height="160"></canvas>
+        </div>
+      </div>
+
+      <div class="card chart-full">
+        <div class="card-header">
+          <div><div class="card-title">Ranking de criativos</div><div class="card-subtitle">top anúncios — CPL e volume de leads</div></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <span style="background:var(--green-bg);color:var(--green);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600">≤R$20 Escalando</span>
+            <span style="background:var(--amber-bg);color:var(--amber);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600">R$20–30 Monitorar</span>
+            <span style="background:var(--red-bg);color:var(--red);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600">+R$30 Pausar</span>
+          </div>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Criativo</th><th>Leads</th><th>CPL</th><th>Gasto</th><th>ROAS</th><th>Status</th></tr></thead>
+          <tbody id="criativos-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── CORES ───────────────────────────────────────────────────────────────────
+const C = {
+  blue:'#2D5BE3', blueL:'#B8CCF8',
+  green:'#1A9E6E', greenL:'#A8E6CF',
+  amber:'#D4820A', amberL:'#FAC775',
+  red:'#E8304A',
+  purple:'#7B5EA7', teal:'#0F8A8A', pink:'#C0436B', gray:'#9E9C97'
+};
+const produtoCores = [C.blue, C.green, C.amber, C.pink];
+const canalCores   = [C.blue, C.teal, C.green, C.amber, C.purple, C.pink, C.red, C.gray];
+const tc = '#9E9C97', bc = '#E4E1D9';
+const gridOpts = { color: bc };
+const tickOpts = { color: tc, font: { size: 11, family: "'DM Mono',monospace" } };
+const legendOpts = { labels: { color: tc, font: { size: 10 }, boxWidth: 10, boxHeight: 10, padding: 8 } };
+
+// ─── DADOS MOCK ───────────────────────────────────────────────────────────────
+const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const SEMANAS = ['Sem 1','Sem 2','Sem 3','Sem 4','Sem 5','Sem 6','Sem 7','Sem 8'];
+const DIAS = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+
+const dados = {
+  // Mês a mês: por produto [MMP, Mentoria Ind., Consultoria, Curso Online]
+  mesMes: {
+    labels: MESES,
+    mmp:        [3200,4800,3900,5600,6200,4900,7100,5800,7800,6600,8400,7200],
+    mentoria:   [2100,3200,2600,3700,4100,3300,4700,3900,5100,4400,5600,4800],
+    consultoria:[1800,2100,2000,2400,2800,2200,3600,2900,3800,3200,4200,3600],
+    curso:      [1100,1400,1300,1700,2100,1700,2400,2000,2500,2200,2800,2900],
+    receita:    [6100,9200,7800,10800,12400,9900,14200,11800,15600,13200,17500,15100]
+  },
+  // 7 dias: por produto dia a dia
+  mesMesDia: {
+    labels: DIAS,
+    mmp:        [1200,0,2800,0,1500,0,0],
+    mentoria:   [800,1400,0,900,0,0,1100],
+    consultoria:[0,1800,0,1200,0,2200,0],
+    curso:      [500,0,700,0,900,0,600],
+    receita:    [2100,2800,3100,1800,2200,2000,1500]
+  },
+  ytd: {
+    fat: { prev:[6200,8100,7500,9800], curr:[8200,11500,9800,13400] },
+    rec: { prev:[5000,6600,6100,8000], curr:[6600,9200,7900,10800] }
+  },
+  dtd: {
+    fat: { prev:42000, curr:51000 },
+    rec: { prev:34000, curr:41000 }
+  },
+  leadsSemana: {
+    labels: SEMANAS,
+    insta:  [28,34,29,41,35,48,38,52],
+    tiktok: [18,22,19,28,24,31,26,34]
+  },
+  leadsDia: {
+    labels: DIAS,
+    insta:  [8,12,6,14,10,7,9],
+    tiktok: [5,8,4,9,7,5,6]
+  },
+  investSemana: { invest:[480,520,610,490,550,680,590,620], leads:[24,28,35,26,31,40,33,36] },
+  investDia:    { invest:[62,91,78,105,83,54,47], leads:[3,5,4,6,5,3,3] },
+  cplSemana: [22,20,18,21,19,17,18,16],
+  cplDia:    [20,18,22,17,19,21,18]
+};
+
+const criativos = [
+  { nome: 'VSL — "Fature R$20k como expert"',   leads:88, cpl:14, gasto:1232, roas:4.2 },
+  { nome: 'Carrossel — 3 erros do high ticket',  leads:61, cpl:17, gasto:1037, roas:3.6 },
+  { nome: 'Reels — Prova social aluna',          leads:44, cpl:21, gasto:924,  roas:3.1 },
+  { nome: 'Story — Oferta direta MMP',           leads:28, cpl:29, gasto:812,  roas:2.4 },
+  { nome: 'Image — Depoimento texto',            leads:12, cpl:41, gasto:492,  roas:1.8 },
+];
+
+function getStatus(cpl) {
+  if (cpl <= 20) return '<span class="status-pill status-green">Escalando</span>';
+  if (cpl <= 30) return '<span class="status-pill status-amber">Monitorar</span>';
+  return '<span class="status-pill status-red">Pausar</span>';
+}
+
+document.getElementById('criativos-tbody').innerHTML = criativos.map(c => `
+  <tr>
+    <td>${c.nome}</td><td>${c.leads}</td><td>R$${c.cpl}</td>
+    <td>R$${c.gasto.toLocaleString('pt-BR')}</td><td>${c.roas.toFixed(1)}x</td>
+    <td>${getStatus(c.cpl)}</td>
+  </tr>`).join('');
+
+// ─── HELPER ───────────────────────────────────────────────────────────────────
+function makeChart(id, config) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return null;
+  return new Chart(ctx, config);
+}
+
+function yFmt(v) { return 'R$' + (v/1000).toFixed(0) + 'k'; }
+
+// ─── CONTEÚDO CHARTS ──────────────────────────────────────────────────────────
+let leadsChart = makeChart('c-leads-semana', {
+  type:'bar',
+  data:{ labels: SEMANAS, datasets:[
+    { label:'Instagram', data: dados.leadsSemana.insta,  backgroundColor: C.pink,  borderRadius:4, stack:'s' },
+    { label:'TikTok',    data: dados.leadsSemana.tiktok, backgroundColor: C.blue, borderRadius:4, stack:'s' }
+  ]},
+  options:{ responsive:true, plugins:{ legend: legendOpts },
+    scales:{ x:{ stacked:true, grid:gridOpts, ticks:tickOpts }, y:{ stacked:true, grid:gridOpts, ticks:tickOpts } } }
+});
+
+makeChart('c-leads-canal', {
+  type:'doughnut',
+  data:{ labels:['Typebot Insta','Typebot TikTok','Isca','Social Selling','Oferta Stories','Indicação','Evento','Minitreinamento'],
+    datasets:[{ data:[38,24,12,9,7,5,3,2], backgroundColor:canalCores, borderWidth:0 }] },
+  options:{ responsive:true, plugins:{ legend:{ position:'bottom', labels:{ color:tc, font:{size:10}, boxWidth:10, boxHeight:10, padding:6 } } } }
+});
+
+makeChart('c-alcance', {
+  type:'doughnut',
+  data:{ labels:['Instagram','TikTok'], datasets:[{ data:[41,27], backgroundColor:[C.pink, C.blue], borderWidth:0 }] },
+  options:{ responsive:true, plugins:{ legend:{ position:'bottom', labels:{ color:tc, font:{size:11}, boxWidth:10, boxHeight:10, padding:10 } } } }
+});
+
+// ─── VENDAS CHARTS ────────────────────────────────────────────────────────────
+
+// Mês a mês empilhado por produto + linha receita (acima das barras via order)
+let mesMesChart = makeChart('c-mes-mes', {
+  type:'bar',
+  data:{ labels: MESES, datasets:[
+    { type:'bar',  label:'MMP',              data: dados.mesMes.mmp,        backgroundColor: C.blue,   borderRadius:3, stack:'fat', order:2 },
+    { type:'bar',  label:'Mentoria Ind.',    data: dados.mesMes.mentoria,   backgroundColor: C.green,  borderRadius:3, stack:'fat', order:2 },
+    { type:'bar',  label:'Consultoria',      data: dados.mesMes.consultoria,backgroundColor: C.amber,  borderRadius:3, stack:'fat', order:2 },
+    { type:'bar',  label:'Curso Online',     data: dados.mesMes.curso,      backgroundColor: C.pink,   borderRadius:3, stack:'fat', order:2 },
+    { type:'line', label:'Receita reconhecida', data: dados.mesMes.receita,
+      borderColor: C.red, backgroundColor:'transparent', pointBackgroundColor: C.red,
+      pointRadius:5, pointHoverRadius:7, tension:0.3, borderWidth:2.5, order:1, yAxisID:'y', z:10 }
+  ]},
+  options:{ responsive:true,
+    plugins:{ legend: legendOpts },
+    scales:{
+      x:{ stacked:true, grid:gridOpts, ticks:tickOpts },
+      y:{ stacked:true, grid:gridOpts, ticks:{ ...tickOpts, callback:yFmt } }
+    }
+  }
+});
+
+// YTD
+let ytdMode = 'fat';
+let ytdChart = makeChart('c-ytd', {
+  type:'bar',
+  data:{ labels: MESES.slice(0,4), datasets:[
+    { label:'2025', data: dados.ytd.fat.prev, backgroundColor: C.blueL, borderRadius:4 },
+    { label:'2026', data: dados.ytd.fat.curr, backgroundColor: C.blue,  borderRadius:4 }
+  ]},
+  options:{ responsive:true, plugins:{ legend: legendOpts },
+    scales:{ x:{ grid:gridOpts, ticks:tickOpts }, y:{ grid:gridOpts, ticks:{ ...tickOpts, callback:yFmt } } } }
+});
+
+function switchYTD(mode) {
+  ytdMode = mode;
+  ['fat','rec'].forEach(m => document.getElementById('ytd-'+m).classList.toggle('active', m===mode));
+  const isFat = mode==='fat';
+  ytdChart.data.datasets[0].data = dados.ytd[mode].prev;
+  ytdChart.data.datasets[0].backgroundColor = isFat ? C.blueL : C.amberL;
+  ytdChart.data.datasets[1].data = dados.ytd[mode].curr;
+  ytdChart.data.datasets[1].backgroundColor = isFat ? C.blue : C.amber;
+  ytdChart.update();
+}
+
+// DTD
+let dtdMode = 'fat';
+let dtdChart = makeChart('c-dtd', {
+  type:'bar',
+  data:{ labels:['Mar/26 (anterior)','Abr/26 (atual)'], datasets:[
+    { data:[42000,51000], backgroundColor:[C.blueL, C.blue], borderRadius:6 }
+  ]},
+  options:{ responsive:true, plugins:{ legend:{display:false} },
+    scales:{ x:{ grid:gridOpts, ticks:tickOpts }, y:{ grid:gridOpts, ticks:{ ...tickOpts, callback:yFmt } } } }
+});
+
+function switchDTD(mode) {
+  dtdMode = mode;
+  ['fat','rec'].forEach(m => document.getElementById('dtd-'+m).classList.toggle('active', m===mode));
+  const isFat = mode==='fat';
+  dtdChart.data.datasets[0].data = [dados.dtd[mode].prev, dados.dtd[mode].curr];
+  dtdChart.data.datasets[0].backgroundColor = isFat ? [C.blueL, C.blue] : [C.amberL, C.amber];
+  dtdChart.update();
+}
+
+// Donuts
+makeChart('c-produto', {
+  type:'doughnut',
+  data:{ labels:['MMP','Mentoria Individual','Consultoria','Curso Online'],
+    datasets:[{ data:[42,28,18,12], backgroundColor:produtoCores, borderWidth:0 }] },
+  options:{ responsive:true, plugins:{ legend:{ position:'bottom', labels:{ color:tc, font:{size:10}, boxWidth:10, boxHeight:10, padding:6 } } } }
+});
+
+makeChart('c-canal-call', {
+  type:'doughnut',
+  data:{ labels:['Typebot Insta','Tráfego Pago','Indicação','Stories','WhatsApp'],
+    datasets:[{ data:[38,22,18,14,8], backgroundColor:[C.blue,C.green,C.amber,C.pink,C.purple], borderWidth:0 }] },
+  options:{ responsive:true, plugins:{ legend:{ position:'bottom', labels:{ color:tc, font:{size:10}, boxWidth:10, boxHeight:10, padding:6 } } } }
+});
+
+makeChart('c-canal-venda', {
+  type:'doughnut',
+  data:{ labels:['Typebot Insta','Tráfego Pago','Indicação','Stories','WhatsApp'],
+    datasets:[{ data:[35,25,20,12,8], backgroundColor:[C.blue,C.green,C.amber,C.pink,C.purple], borderWidth:0 }] },
+  options:{ responsive:true, plugins:{ legend:{ position:'bottom', labels:{ color:tc, font:{size:10}, boxWidth:10, boxHeight:10, padding:6 } } } }
+});
+
+// ─── TRÁFEGO CHARTS ───────────────────────────────────────────────────────────
+let investChart = makeChart('c-invest-leads', {
+  type:'bar',
+  data:{ labels: SEMANAS, datasets:[
+    { type:'bar',  label:'Investimento (R$)', data: dados.investSemana.invest, backgroundColor:'#F8B8C0', borderRadius:4, yAxisID:'y', order:2 },
+    { type:'line', label:'Leads', data: dados.investSemana.leads, borderColor:C.red, backgroundColor:'transparent', pointBackgroundColor:C.red, pointRadius:4, tension:0.3, yAxisID:'y2', order:1 }
+  ]},
+  options:{ responsive:true, plugins:{ legend: legendOpts },
+    scales:{
+      x:{ grid:gridOpts, ticks:tickOpts },
+      y:{ grid:gridOpts, ticks:{ ...tickOpts, callback:v=>'R$'+v }, position:'left' },
+      y2:{ grid:{display:false}, ticks:tickOpts, position:'right' }
+    }
+  }
+});
+
+let cplChart = makeChart('c-cpl', {
+  type:'line',
+  data:{ labels: SEMANAS, datasets:[{
+    data: dados.cplSemana,
+    borderColor:C.amber, backgroundColor:'rgba(212,130,10,0.08)',
+    pointBackgroundColor:C.amber, pointRadius:5, tension:0.3, fill:true
+  }]},
+  options:{ responsive:true, plugins:{ legend:{display:false} },
+    scales:{ x:{ grid:gridOpts, ticks:tickOpts }, y:{ grid:gridOpts, ticks:{ ...tickOpts, callback:v=>'R$'+v } } } }
+});
+
+// ─── META ADS API ────────────────────────────────────────────────────────────
+const META_TOKEN = "EAAaF7je3L6oBRSpGgpakYkBimbsiybvBh9e8fSxJ7ZC5jEZAJDW0owcbLLKWHysfVIooFQp6lXRDbPMZCCs3PYP5yTi5ZAprfNShBMyZBFpDoQ8nZA2dEzkmYO672rsPKS4WBHsRRgZBzk2LdPpKna1jFBemvZAXyf37dqKQUy5sNgHqSEknA502MWguYWpJtMeLrwZDZD";
+const AD_ACCOUNT = "act_1156708506055008";
+const META_BASE = "https://graph.facebook.com/v19.0";
+
+let metaLoaded = false;
+
+function showTrafegoLoading(msg) {
+  document.getElementById('trafego-status').textContent = msg;
+  document.getElementById('trafego-status').style.display = 'block';
+}
+
+function hideTrafegoLoading() {
+  document.getElementById('trafego-status').style.display = 'none';
+}
+
+async function fetchMetaInsights(dateStart, dateEnd) {
+  showTrafegoLoading('Conectando ao Meta Ads...');
+  try {
+    // 1. Busca insights gerais da conta no período
+    const insightsUrl = `${META_BASE}/${AD_ACCOUNT}/insights?fields=spend,impressions,clicks,cpc,cpm,ctr,actions,action_values&time_range={"since":"${dateStart}","until":"${dateEnd}"}&access_token=${META_TOKEN}`;
+    const insightsRes = await fetch(insightsUrl);
+    const insightsData = await insightsRes.json();
+
+    if (insightsData.error) {
+      showTrafegoLoading('⚠ Erro na API: ' + insightsData.error.message);
+      return;
+    }
+
+    // 2. Busca insights por dia (para gráfico de CPL e investimento)
+    showTrafegoLoading('Carregando dados diários...');
+    const dailyUrl = `${META_BASE}/${AD_ACCOUNT}/insights?fields=spend,actions&time_increment=1&time_range={"since":"${dateStart}","until":"${dateEnd}"}&access_token=${META_TOKEN}`;
+    const dailyRes = await fetch(dailyUrl);
+    const dailyData = await dailyRes.json();
+
+    // 3. Busca top anúncios (criativos)
+    showTrafegoLoading('Carregando criativos...');
+    const adsUrl = `${META_BASE}/${AD_ACCOUNT}/insights?fields=ad_name,spend,actions,action_values&level=ad&time_range={"since":"${dateStart}","until":"${dateEnd}"}&sort=["spend_descending"]&limit=10&access_token=${META_TOKEN}`;
+    const adsRes = await fetch(adsUrl);
+    const adsData = await adsRes.json();
+
+    hideTrafegoLoading();
+    updateTrafegoWithRealData(insightsData.data, dailyData.data, adsData.data);
+    metaLoaded = true;
+
+  } catch(e) {
+    showTrafegoLoading('⚠ Erro de conexão: ' + e.message);
+  }
+}
+
+function getActionValue(actions, type) {
+  if (!actions) return 0;
+  const a = actions.find(x => x.action_type === type);
+  return a ? parseFloat(a.value) : 0;
+}
+
+function updateTrafegoWithRealData(insights, daily, ads) {
+  if (!insights || insights.length === 0) {
+    showTrafegoLoading('Nenhum dado encontrado para o período selecionado.');
+    return;
+  }
+
+  const d = insights[0];
+  const spend = parseFloat(d.spend || 0);
+  const leads = getActionValue(d.actions, 'lead');
+  const cpl = leads > 0 ? spend / leads : 0;
+
+  // Tenta pegar ROAS de purchase ou lead value
+  const purchaseValue = getActionValue(d.action_values, 'purchase');
+  const roas = spend > 0 && purchaseValue > 0 ? purchaseValue / spend : 0;
+
+  // Atualiza KPI cards
+  document.getElementById('kpi-invest').textContent = 'R$' + spend.toLocaleString('pt-BR', {maximumFractionDigits:0});
+  document.getElementById('kpi-cpl').textContent = cpl > 0 ? 'R$' + cpl.toFixed(0) : '—';
+  document.getElementById('kpi-roas').textContent = roas > 0 ? roas.toFixed(1) + 'x' : '—';
+  document.getElementById('kpi-leads-pagos').textContent = leads > 0 ? leads.toFixed(0) : '0';
+
+  // Atualiza gráfico de investimento vs leads por dia
+  if (daily && daily.length > 0) {
+    const dayLabels = daily.map(d => {
+      const dt = new Date(d.date_start);
+      return (dt.getDate()).toString().padStart(2,'0') + '/' + (dt.getMonth()+1).toString().padStart(2,'0');
+    });
+    const daySpend = daily.map(d => parseFloat(d.spend || 0));
+    const dayLeads = daily.map(d => getActionValue(d.actions, 'lead'));
+    const dayCPL = daily.map((d,i) => dayLeads[i] > 0 ? daySpend[i]/dayLeads[i] : 0);
+
+    investChart.data.labels = dayLabels;
+    investChart.data.datasets[0].data = daySpend;
+    investChart.data.datasets[1].data = dayLeads;
+    investChart.update();
+
+    cplChart.data.labels = dayLabels;
+    cplChart.data.datasets[0].data = dayCPL;
+    cplChart.update();
+
+    document.getElementById('invest-sub').textContent = 'dados reais · por dia';
+    document.getElementById('cpl-sub').textContent = 'dados reais · por dia';
+  }
+
+  // Atualiza tabela de criativos
+  if (ads && ads.length > 0) {
+    const rows = ads.map(ad => {
+      const adSpend = parseFloat(ad.spend || 0);
+      const adLeads = getActionValue(ad.actions, 'lead');
+      const adCPL = adLeads > 0 ? adSpend / adLeads : 0;
+      const adPurchaseVal = getActionValue(ad.action_values, 'purchase');
+      const adRoas = adSpend > 0 && adPurchaseVal > 0 ? adPurchaseVal / adSpend : 0;
+
+      let status;
+      if (adCPL <= 20) status = '<span class="status-pill status-green">Escalando</span>';
+      else if (adCPL <= 30) status = '<span class="status-pill status-amber">Monitorar</span>';
+      else status = '<span class="status-pill status-red">Pausar</span>';
+
+      return `<tr>
+        <td>${ad.ad_name || '—'}</td>
+        <td>${adLeads > 0 ? adLeads.toFixed(0) : '0'}</td>
+        <td>${adCPL > 0 ? 'R$' + adCPL.toFixed(0) : '—'}</td>
+        <td>R$${adSpend.toLocaleString('pt-BR', {maximumFractionDigits:0})}</td>
+        <td>${adRoas > 0 ? adRoas.toFixed(1) + 'x' : '—'}</td>
+        <td>${status}</td>
+      </tr>`;
+    }).join('');
+    document.getElementById('criativos-tbody').innerHTML = rows;
+  }
+}
+
+// ─── FILTRO / GRANULARIDADE ───────────────────────────────────────────────────
+let currentDays = 30;
+
+function getDiffDays() {
+  const s = new Date(document.getElementById('date-start').value);
+  const e = new Date(document.getElementById('date-end').value);
+  return Math.round((e - s) / 86400000) + 1;
+}
+
+function updateGranularity(days) {
+  const isDia = days <= 10;
+  const isSemana = days > 10 && days <= 60;
+
+  // Labels e subtítulos
+  const leadsSub = isDia ? 'Instagram + TikTok por dia' : 'Instagram + TikTok empilhados';
+  document.getElementById('leads-semana-sub').textContent = leadsSub;
+
+  const mesMesSub = isDia
+    ? 'barras por produto dia a dia + linha de receita'
+    : 'barras empilhadas por produto + linha de receita reconhecida';
+  document.getElementById('mes-mes-sub').textContent = mesMesSub;
+
+  const investSub = isDia ? 'por dia' : 'por semana';
+  document.getElementById('invest-sub').textContent = investSub;
+  document.getElementById('cpl-sub').textContent = isDia ? 'evolução diária' : 'evolução semanal';
+
+  // YTD: adapta label
+  if (isDia) {
+    document.getElementById('ytd-title').textContent = 'Semana atual vs semana anterior';
+    document.getElementById('ytd-sub').textContent = 'comparativo dos últimos 7 dias';
+    ytdChart.data.labels = ['Sem anterior','Sem atual'];
+    ytdChart.data.datasets[0].data = [ytdMode==='fat' ? 8800 : 7100, ytdMode==='fat' ? 11200 : 9000];
+    ytdChart.data.datasets[1].data = [ytdMode==='fat' ? 10400 : 8400, ytdMode==='fat' ? 13100 : 10600];
+    ytdChart.update();
+  } else {
+    document.getElementById('ytd-title').textContent = 'YTD vs ano anterior';
+    document.getElementById('ytd-sub').textContent = 'acumulado por mês';
+    ytdChart.data.labels = MESES.slice(0,4);
+    ytdChart.data.datasets[0].data = dados.ytd[ytdMode].prev;
+    ytdChart.data.datasets[1].data = dados.ytd[ytdMode].curr;
+    ytdChart.update();
+  }
+
+  // Leads por semana/dia
+  const leadsD = isDia ? dados.leadsDia : dados.leadsSemana;
+  leadsChart.data.labels = leadsD.labels;
+  leadsChart.data.datasets[0].data = leadsD.insta;
+  leadsChart.data.datasets[1].data = leadsD.tiktok;
+  leadsChart.update();
+
+  // Mês a mês
+  const mmD = isDia ? dados.mesMesDia : dados.mesMes;
+  mesMesChart.data.labels = mmD.labels;
+  mesMesChart.data.datasets[0].data = mmD.mmp;
+  mesMesChart.data.datasets[1].data = mmD.mentoria;
+  mesMesChart.data.datasets[2].data = mmD.consultoria;
+  mesMesChart.data.datasets[3].data = mmD.curso;
+  mesMesChart.data.datasets[4].data = mmD.receita;
+  mesMesChart.update();
+
+  // Investimento vs leads
+  const invD = isDia ? dados.investDia : dados.investSemana;
+  investChart.data.labels = isDia ? DIAS : SEMANAS;
+  investChart.data.datasets[0].data = invD.invest;
+  investChart.data.datasets[1].data = invD.leads;
+  investChart.update();
+
+  // CPL
+  cplChart.data.labels = isDia ? DIAS : SEMANAS;
+  cplChart.data.datasets[0].data = isDia ? dados.cplDia : dados.cplSemana;
+  cplChart.update();
+}
+
+function setFilter(days, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const end = new Date();
+  const start = new Date();
+  start.setDate(end.getDate() - days + 1);
+  document.getElementById('date-start').value = start.toISOString().split('T')[0];
+  document.getElementById('date-end').value = end.toISOString().split('T')[0];
+  currentDays = days;
+  updateGranularity(days);
+}
+
+function onDateChange() {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  const days = getDiffDays();
+  updateGranularity(days);
+}
+
+function loadMetaData() {
+  const start = document.getElementById('date-start').value;
+  const end = document.getElementById('date-end').value;
+  fetchMetaInsights(start, end);
+}
+
+function switchTab(tab) {
+  if (tab === 'trafego' && !metaLoaded) {
+    setTimeout(loadMetaData, 300);
+  }
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section-panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`.nav-tab[onclick*="${tab}"]`).classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+</script>
+</body>
+</html>
